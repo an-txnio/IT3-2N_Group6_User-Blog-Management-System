@@ -1,24 +1,26 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Models\Authors;
 use App\Models\Category;
-use App\Models\Commenter;
 use App\Models\Comment;
+use App\Models\Commenter;
 use App\Models\Entries;
 use App\Models\Status;
 use App\Models\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-
-
 class FinalsController extends Controller
 {
+    // =========================================================================
+    // AUTHORS
+    // =========================================================================
 
-    public function viewUsers(Request $request){
-
-        $search = $request->input('Filter');
+    public function viewUsers(Request $request)
+    {
+        $search   = $request->input('Filter');
         $statusId = $request->input('Status');
 
         $add = Authors::withCount('entries')
@@ -33,101 +35,76 @@ class FinalsController extends Controller
             })
             ->get();
 
-            $statuses = Status::all();
+        $statuses = Status::all();
 
         return view('finals.authors', compact('add', 'statuses'));
     }
 
-    public function addUser(){
-        $statuses = Status::all();
-
-        return view('finals.add', compact('statuses'));
-    } 
-
-    public function editUser($id){
-        $author = Authors::findOrFail($id);
-        $statuses = Status::all();
-        
-        return view('finals.edituser', compact('author', 'statuses'));
-        
-    }    
-
-public function updateAuthor(Request $request, $id)
-{
-    $request->validate([
-        'Name'   => 'required|string|max:45',
-        'Email'  => 'required|email|max:45',
-        'Status' => 'required|integer|exists:statuses,status_id',
-    ]);
-
-    DB::table('authors')
-        ->where('id', $id)
-        ->update([
-            'name'       => $request->input('Name'),
-            'email'      => $request->input('Email'),
-            'status_id'  => $request->input('Status'),
-            'updated_at' => now(),
-        ]);
-
-    return redirect()->route('view')->with('message', 'Author updated successfully!');
-}
-
-    public function view(){
+    public function view()
+    {
         $add = Authors::with('statuses')->withCount('entries')->get();
 
         return view('finals.authors', compact('add'));
     }
 
-    public function add(Request $request){
+    public function addUser()
+    {
+        $statuses = Status::all();
 
-        $name = $request->input('Name');
-        $email = $request->input('Email');
-        $status = $request->input('Status');
+        return view('finals.add', compact('statuses'));
+    }
 
+    public function add(Request $request)
+    {
         DB::table('authors')->insert([
-            "name"=>$name,
-            "email"=>$email,
-            "created_at"=>date('Y-m-d H:i:s'),
-            "status_id"=>$status
+            'name'       => $request->input('Name'),
+            'email'      => $request->input('Email'),
+            'status_id'  => $request->input('Status'),
+            'created_at' => now(),
         ]);
 
         return redirect()->route('view')->with('message', 'Author added successfully!');
     }
-    
-    public function new(){
-        $author = Authors::all();
-        $category = Category::all();
-        $tags = Tag::all();
-        return view('finals.newblog', compact('author', 'category', 'tags'));
+
+    public function editUser($id)
+    {
+        $author   = Authors::findOrFail($id);
+        $statuses = Status::all();
+
+        return view('finals.edituser', compact('author', 'statuses'));
     }
 
-    public function newblog(Request $request){
-       $authorid = $request->input('Author');
-       $categoryid = $request->input('Category');
-       $title = $request->input('Title');
-       $desc = $request->input('Description');
-       $body = $request->input('Body');
-       $tags = $request->input('tags', []);
+    public function updateAuthor(Request $request, $id)
+    {
+        $request->validate([
+            'Name'   => 'required|string|max:45',
+            'Email'  => 'required|email|max:45',
+            'Status' => 'required|integer|exists:statuses,status_id',
+        ]);
 
-       $blogNo = DB::table('entries')->insertGetId([
-        'author'=>$authorid,
-        'category'=>$categoryid,
-        'title'=>$title,
-        'desc'=>$desc,
-        'body'=>$body,
-        'created_at'=>date('Y-m-d H:i:s')
-       ], 'blog_No');
-
-        // dd($tags);
-        foreach ($tags as $tagId) {
-            DB::table('entry_tags')->insert([
-                'blog_No' => $blogNo,
-                'tag_id'  => $tagId,
+        DB::table('authors')
+            ->where('id', $id)
+            ->update([
+                'name'       => $request->input('Name'),
+                'email'      => $request->input('Email'),
+                'status_id'  => $request->input('Status'),
+                'updated_at' => now(),
             ]);
-        }
 
-       return redirect()->route('blogs');
+        return redirect()->route('view')->with('message', 'Author updated successfully!');
     }
+
+    public function deleteAuthor($id)
+    {
+        $author = Authors::findOrFail($id);
+        $author->delete();
+
+        return redirect()->route('view')->with('success', "{$author->name} moved to Trash.");
+    }
+
+    // =========================================================================
+    // BLOGS
+    // =========================================================================
 
     public function blog(Request $request)
     {
@@ -155,20 +132,63 @@ public function updateAuthor(Request $request, $id)
             ->paginate(6)
             ->withQueryString();
 
-        $authors   = Authors::all();
+        $authors  = Authors::all();
         $category = Category::all();
         $tags     = Tag::all();
 
         return view('finals.blogs', compact('blog', 'authors', 'category', 'tags'));
-    }    
+    }
+
+    public function new()
+    {
+        $author   = Authors::all();
+        $category = Category::all();
+        $tags     = Tag::all();
+
+        return view('finals.newblog', compact('author', 'category', 'tags'));
+    }
+
+    public function newblog(Request $request)
+    {
+        $tags = $request->input('tags', []);
+
+        $blogNo = DB::table('entries')->insertGetId([
+            'author'     => $request->input('Author'),
+            'category'   => $request->input('Category'),
+            'title'      => $request->input('Title'),
+            'desc'       => $request->input('Description'),
+            'body'       => $request->input('Body'),
+            'created_at' => now(),
+        ], 'blog_No');
+
+        foreach ($tags as $tagId) {
+            DB::table('entry_tags')->insert([
+                'blog_No' => $blogNo,
+                'tag_id'  => $tagId,
+            ]);
+        }
+
+        return redirect()->route('blogs');
+    }
+
+    public function show($blog_no)
+    {
+        $entry = Entries::with(['authorInfo', 'categories', 'tags', 'comments'])
+            ->where('blog_no', $blog_no)
+            ->firstOrFail();
+
+        $commenters = Commenter::orderBy('commenters_name')->get();
+
+        return view('finals.blogdetails', compact('entry', 'commenters'));
+    }
 
     public function edit($blog_no)
     {
-        $blog = Entries::with('authorInfo', 'categories', 'tags');
-        $entry = Entries::with('tags')->where('blog_no', $blog_no)->firstOrFail();
-        $author = Authors::all();
+        $blog     = Entries::with('authorInfo', 'categories', 'tags');
+        $entry    = Entries::with('tags')->where('blog_no', $blog_no)->firstOrFail();
+        $author   = Authors::all();
         $category = Category::all();
-        $tags = Tag::all();
+        $tags     = Tag::all();
 
         // Array of tag IDs currently attached to this blog post
         $selectedTags = $entry->tags->pluck('tagid')->map(fn ($id) => (string) $id)->toArray();
@@ -178,21 +198,16 @@ public function updateAuthor(Request $request, $id)
 
     public function update(Request $request, $blog_no)
     {
-        $authorid   = $request->input('Author');
-        $categoryid = $request->input('Category');
-        $title      = $request->input('Title');
-        $desc       = $request->input('Description');
-        $body       = $request->input('Body');
-        $tags       = array_filter((array) $request->input('tags', []));
+        $tags = array_filter((array) $request->input('tags', []));
 
         DB::table('entries')
             ->where('blog_no', $blog_no)
             ->update([
-                'author'   => $authorid,
-                'category' => $categoryid,
-                'title'    => $title,
-                'desc'     => $desc,
-                'body'     => $body,
+                'author'   => $request->input('Author'),
+                'category' => $request->input('Category'),
+                'title'    => $request->input('Title'),
+                'desc'     => $request->input('Description'),
+                'body'     => $request->input('Body'),
             ]);
 
         // Refresh pivot rows for this blog_no
@@ -208,90 +223,17 @@ public function updateAuthor(Request $request, $id)
         return redirect()->route('blogs');
     }
 
-
-
-    public function trash()
+    public function deleteBlog($id)
     {
-        $authors = Authors::onlyTrashed()
-            ->whereNull('purged_at')
-            ->latest('deleted_at')
-            ->get();
-
-        $entries = Entries::onlyTrashed()
-            ->whereNull('purged_at')
-            ->with('authorInfo')
-            ->latest('deleted_at')
-            ->get();
-
-        return view('finals.trash', compact('authors', 'entries'));
-    }
-
-    public function deleteAuthor($id){
-        $authors = Authors::findOrFail($id);
-        $authors->delete();
-
-        return redirect()->route('view')->with('success', "{$authors->name} moved to Trash.");
-    }
-
-    public function deleteBlog($id){
         $entry = Entries::findOrFail($id);
         $entry->delete();
 
         return redirect()->route('blogs')->with('success', "{$entry->title} moved to Trash.");
     }
 
-    public function restore(string $type, $id)
-    {
-        $item = $this->findTrashed($type, $id);
-
-        // A blog can't come back while its author is still in Trash
-        if ($type === 'blogs' && $item->authorInfo()->onlyTrashed()->exists()) {
-            return back()->with('error', 'Restore the author first.');
-        }
-
-        $item->restore();
-        return redirect()->route('trash')->with('success', $this->label($type, $item) . ' restored.');
-    }
-
-    private function findTrashed(string $type, $id)
-    {
-        return match ($type) {
-            'users'   => Authors::onlyTrashed()->findOrFail($id),
-            'blogs'   => Entries::onlyTrashed()->findOrFail($id),
-            default   => abort(404),
-        };
-    }
-
-    private function label(string $type, $item): string
-    {
-        return match ($type) {
-            'users' => $item->name,
-            'blogs' => $item->title,
-            default => 'Item',
-        };
-    }
-
-    public function forceDelete(string $type, $id)
-    {
-        $item  = $this->findTrashed($type, $id);
-        $label = $this->label($type, $item);
-
-        $item->purged_at = now();
-        $item->save();
-
-        return redirect()->route('trash')->with('success', "{$label} deleted from Trash.");
-    }
-    
-    public function show($blog_no)
-    {
-        $entry = Entries::with(['authorInfo', 'categories', 'tags', 'comments'])
-            ->where('blog_no', $blog_no)
-            ->firstOrFail();
-
-        $commenters = Commenter::orderBy('commenters_name')->get();
-
-        return view('finals.blogdetails', compact('entry', 'commenters'));
-    }
+    // =========================================================================
+    // COMMENTS
+    // =========================================================================
 
     public function storeComment(Request $request, $blog_no)
     {
@@ -313,5 +255,66 @@ public function updateAuthor(Request $request, $id)
             ->with('success', 'Comment posted!');
     }
 
-}
+    // =========================================================================
+    // TRASH & HELPERS
+    // =========================================================================
 
+    public function trash()
+    {
+        $authors = Authors::onlyTrashed()
+            ->whereNull('purged_at')
+            ->latest('deleted_at')
+            ->get();
+
+        $entries = Entries::onlyTrashed()
+            ->whereNull('purged_at')
+            ->with('authorInfo')
+            ->latest('deleted_at')
+            ->get();
+
+        return view('finals.trash', compact('authors', 'entries'));
+    }
+
+    public function restore(string $type, $id)
+    {
+        $item = $this->findTrashed($type, $id);
+
+        // A blog can't come back while its author is still in Trash
+        if ($type === 'blogs' && $item->authorInfo()->onlyTrashed()->exists()) {
+            return back()->with('error', 'Restore the author first.');
+        }
+
+        $item->restore();
+
+        return redirect()->route('trash')->with('success', $this->label($type, $item) . ' restored.');
+    }
+
+    public function forceDelete(string $type, $id)
+    {
+        $item  = $this->findTrashed($type, $id);
+        $label = $this->label($type, $item);
+
+        $item->purged_at = now();
+        $item->save();
+
+        return redirect()->route('trash')->with('success', "{$label} deleted from Trash.");
+    }
+
+    private function findTrashed(string $type, $id)
+    {
+        return match ($type) {
+            'users' => Authors::onlyTrashed()->findOrFail($id),
+            'blogs' => Entries::onlyTrashed()->findOrFail($id),
+            default => abort(404),
+        };
+    }
+
+    private function label(string $type, $item): string
+    {
+        return match ($type) {
+            'users' => $item->name,
+            'blogs' => $item->title,
+            default => 'Item',
+        };
+    }
+}
