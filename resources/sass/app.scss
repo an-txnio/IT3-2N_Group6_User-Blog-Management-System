@@ -1,0 +1,73 @@
+// Fonts
+@import url('https://fonts.bunny.net/css?family=Nunito');
+
+// Variables
+@import 'variables';
+
+// Bootstrap
+@import 'bootstrap/scss/bootstrap';
+
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+.pagination .page-link {
+    background-color: #ffffff;
+    color: #000000;
+}
+
+.pagination .page-link:hover,
+.pagination .page-link:focus {
+    background-color: #d6d6d6;
+    border-color: #4a4a4a;
+    color: #000000;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: #000000;
+    border-color: #000000;
+    color: #ffffff;
+}
+
+.quill-wrapper {
+    $radius: 0.75rem; // matches the soft rounded corners on Description
+    $border: #dee2e6;
+
+    .ql-toolbar.ql-snow {
+        border-top-left-radius: $radius;
+        border-top-right-radius: $radius;
+        border-color: $border;
+        background-color: #f8f9fa;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .ql-container.ql-snow {
+        border-bottom-left-radius: $radius;
+        border-bottom-right-radius: $radius;
+        border-color: $border;
+        background-color: #ffffff;
+        font-family: inherit;
+        font-size: 1rem;
+    }
+
+    .ql-editor {
+        min-height: 180px;
+        padding: 0.75rem 1rem;
+
+        &.ql-blank::before {
+            color: #6c757d;
+            font-style: normal;
+            left: 1rem;
+        }
+    }
+
+    // Subtle focus ring matching Bootstrap form controls
+    &:focus-within {
+        .ql-toolbar.ql-snow,
+        .ql-container.ql-snow {
+            border-color: #86b7fe;
+        }
+
+        .ql-container.ql-snow {
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+        }
+    }
+}
